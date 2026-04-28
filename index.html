@@ -4,13 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BusGo | Simple Bus Booking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/styles.css">
 </head>
 <body>
-    <header>
-        <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
-            <div class="nav-logo" style="cursor: pointer;" onclick="location.reload()">BusGo</div>
-            <button class="btn-text" id="view-history-btn">My History</button>
+    <header class="main-header">
+        <div class="container header-inner">
+            <div class="nav-logo" onclick="location.reload()">BusGo</div>
+            <nav class="nav-links">
+                <button class="btn-minimal" id="view-history-btn">My History</button>
+            </nav>
         </div>
     </header>
 
@@ -24,21 +29,21 @@
                     <button id="start-booking-btn" class="btn btn-primary">Start Booking</button>
                 </div>
                 <div class="intro-image">
-                    <img src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80" alt="Bus travel" style="width: 100%; border-radius: 1.5rem; box-shadow: 0 16px 32px rgba(45, 55, 72, 0.08);">
+                    <img src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80" alt="Bus travel" class="hero-img">
                 </div>
             </div>
             
             <div class="features-grid">
                 <div class="feature-item">
-                    <h3>Easy Booking</h3>
+                    <h3>⚡ Easy Booking</h3>
                     <p>Find and book your bus in under 60 seconds without creating an account.</p>
                 </div>
                 <div class="feature-item">
-                    <h3>Live Seats</h3>
+                    <h3>📍 Live Seats</h3>
                     <p>Real-time seat availability tracking for every single route.</p>
                 </div>
                 <div class="feature-item">
-                    <h3>Printable Tickets</h3>
+                    <h3>🎟️ Printable Tickets</h3>
                     <p>Get a clean, professional ticket immediately after confirmation.</p>
                 </div>
             </div>
@@ -47,7 +52,7 @@
         <!-- Booking Form Section -->
         <section class="container hidden" id="booking-screen">
             <div class="booking-card" id="step-1">
-                <h2 style="margin-bottom: 2rem; text-align: center;">Where are you heading?</h2>
+                <h2 class="step-title">Where are you heading?</h2>
                     <form id="booking-form">
                         <div class="form-grid">
                             <div class="form-group">
@@ -74,6 +79,15 @@
                                     <option value="">Choose Pickup First</option>
                                 </select>
                             </div>
+                            <div class="form-group">
+                                <label for="vehicle_type">Vehicle Type</label>
+                                <select id="vehicle_type">
+                                    <option value="any">Any Vehicle</option>
+                                    <option value="coach">Large Coach (MMT, VVIP)</option>
+                                    <option value="minivan">Minivan (HiAce, Sprinter)</option>
+                                    <option value="premium">Premium Minivan (Voxy)</option>
+                                </select>
+                            </div>
                         </div>
                         <div class="checkbox-container">
                             <label class="checkbox-label">
@@ -81,9 +95,9 @@
                                 <span>I have extra luggage (+GH₵10)</span>
                             </label>
                         </div>
-                        <div id="price-preview" class="hidden" style="margin-bottom: 1.5rem; padding: 1rem; background: #f0f7ff; border-radius: 0.5rem; border: 1px solid #d0e7ff; text-align: center;">
-                            <span style="font-size: 0.875rem; color: #666;">Estimated Fare</span>
-                            <div id="preview-amount" style="font-size: 1.5rem; font-weight: 800; color: var(--accent);">GH₵0</div>
+                        <div id="price-preview" class="hidden price-preview-box">
+                            <span class="preview-label">Estimated Fare</span>
+                            <div id="preview-amount" class="preview-amount">GH₵0</div>
                         </div>
                         <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">Find Available Buses</button>
                     </form>
@@ -98,6 +112,16 @@
                 <!-- Bus items injected here -->
             </div>
             <button class="btn" onclick="showStep(1)" style="margin-top: 1rem; background: #eee;">Go Back</button>
+        </section>
+
+        <!-- No Buses Found Section -->
+        <section id="no-buses" class="container hidden">
+            <div class="booking-card" style="text-align: center;">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">🚐💨</div>
+                <h2 style="margin-bottom: 1rem;">No vehicles found</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 2rem;">We couldn't find any vehicles of this type for the selected route. Try selecting "Any Vehicle" or a different date.</p>
+                <button class="btn btn-primary" onclick="showStep(1)">Change Filters</button>
+            </div>
         </section>
 
         <!-- Confirmation Section -->
@@ -157,8 +181,8 @@
         </section>
     </main>
 
-    <footer style="padding: 4rem 0; border-top: 1px solid var(--border); margin-top: 4rem;">
-        <div class="container" style="text-align: center; color: var(--text-muted); font-size: 0.875rem;">
+    <footer class="main-footer">
+        <div class="container footer-content">
             &copy; 2026 BusGo. All rights reserved.
         </div>
     </footer>

@@ -15,6 +15,34 @@ document.addEventListener('DOMContentLoaded', () => {
     let selectedBus = null;
     let formData = {};
 
+    const ROUTE_FARES = {
+        'Kumasi': 80,
+        'Cape Coast': 60,
+        'Sekondi-Takoradi': 75,
+        'Koforidua': 35,
+        'Ho': 60,
+        'Tamale': 150,
+        'Bolgatanga': 195,
+        'Wa': 185,
+        'Sunyani': 110,
+        'Techiman': 110,
+        'Goaso': 105,
+        'Damongo': 150,
+        'Nalerigu': 185,
+        'Dambai': 105
+    };
+
+    function calculateFare(bus, destination) {
+        const baseFare = ROUTE_FARES[destination] || 80;
+        const name = bus.name.toLowerCase();
+        let multiplier = 1.0;
+
+        if (name.includes('voxy')) multiplier = 1.5;
+        else if (name.includes('hiace') || name.includes('sprinter')) multiplier = 1.2;
+
+        return Math.ceil(baseFare * multiplier);
+    }
+
     // Set default date to today
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('travel_date').value = today;
@@ -23,8 +51,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initial Data Load
     if (typeof VEHICLES_DATA !== 'undefined') {
         allData = VEHICLES_DATA;
-        const stops = [...new Set(allData.map(v => v.route_from))].sort();
-        stops.forEach(stop => {
+        
+        // Define all supported stops from our fare table
+        const stops = ['Accra', ...Object.keys(ROUTE_FARES)].sort();
+        const uniqueStops = [...new Set(stops)];
+        
+        uniqueStops.forEach(stop => {
             const opt = document.createElement('option');
             opt.value = stop;
             opt.textContent = stop;
@@ -41,11 +73,12 @@ document.addEventListener('DOMContentLoaded', () => {
         updatePricePreview();
 
         if (selectedPickup) {
-            const vehicles = allData.filter(v => v.route_from === selectedPickup);
-            const destinations = [...new Set(vehicles.map(v => v.route_to))].sort();
+            // Since all vehicles can go anywhere, all stops except the pickup are valid destinations
+            const destinations = ['Accra', ...Object.keys(ROUTE_FARES)].filter(d => d !== selectedPickup).sort();
+            const uniqueDestinations = [...new Set(destinations)];
 
             destSelect.disabled = false;
-            destinations.forEach(dest => {
+            uniqueDestinations.forEach(dest => {
                 const opt = document.createElement('option');
                 opt.value = dest;
                 opt.textContent = dest;
@@ -62,14 +95,22 @@ document.addEventListener('DOMContentLoaded', () => {
     function updatePricePreview() {
         const from = pickupSelect.value;
         const to = destSelect.value;
+        const type = document.getElementById('vehicle_type').value;
         const previewDiv = document.getElementById('price-preview');
         const amountDiv = document.getElementById('preview-amount');
 
         if (from && to) {
-            const buses = allData.filter(v => v.route_from === from && v.route_to === to);
+            const buses = allData.filter(v => {
+                if (type === 'any') return true;
+                const name = v.name.toLowerCase();
+                if (type === 'premium') return name.includes('voxy');
+                if (type === 'minivan') return name.includes('hiace') || name.includes('sprinter');
+                if (type === 'coach') return name.includes('mmt') || name.includes('metro mass') || name.includes('vvip') || name.includes('coach');
+                return true;
+            });
 
             if (buses.length > 0) {
-                const basePrice = buses[0].base_fare; // Using first matching bus price
+                const basePrice = calculateFare(buses[0], to); 
                 const luggageFee = luggageCheckbox.checked ? 10 : 0;
                 amountDiv.textContent = `GH₵${basePrice + luggageFee}`;
                 previewDiv.classList.remove('hidden');
@@ -81,6 +122,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    document.getElementById('vehicle_type').addEventListener('change', updatePricePreview);
+
     // Handle Search
     bookingForm.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -90,10 +133,20 @@ document.addEventListener('DOMContentLoaded', () => {
             pickup: pickupSelect.value,
             destination: destSelect.value,
             travel_date: document.getElementById('travel_date').value,
-            has_luggage: luggageCheckbox.checked
+            has_luggage: luggageCheckbox.checked,
+            vehicle_type: document.getElementById('vehicle_type').value
         };
 
-        const buses = allData.filter(v => v.route_from === formData.pickup && v.route_to === formData.destination);
+        const buses = allData.filter(v => {
+            if (formData.vehicle_type === 'any') return true;
+
+            const name = v.name.toLowerCase();
+            if (formData.vehicle_type === 'premium') return name.includes('voxy');
+            if (formData.vehicle_type === 'minivan') return name.includes('hiace') || name.includes('sprinter');
+            if (formData.vehicle_type === 'coach') return name.includes('mmt') || name.includes('metro mass') || name.includes('vvip') || name.includes('coach');
+
+            return true;
+        });
 
         if (buses.length === 0) {
             showStep('no-buses');
@@ -132,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="vehicle-details-grid">
                             <div class="detail-box">
                                 <span class="detail-label">Route</span>
-                                <span class="detail-value">${bus.route_from} → ${bus.route_to}</span>
+                                <span class="detail-value">${formData.pickup} → ${formData.destination}</span>
                             </div>
                             <div class="detail-box">
                                 <span class="detail-label">Driver Info</span>
@@ -142,10 +195,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
                         <div class="seat-availability">
                             <div class="seat-text">
-                                <span style="color: var(${statusColor}); font-weight: 700;">${bus.available_seats} seats remaining</span>
+                                <span class="seat-status status-${seatPercentage < 20 ? 'warning' : 'success'}">${bus.available_seats} seats remaining</span>
                             </div>
                             <div class="seat-progress-container">
-                                <div class="seat-progress-bar" style="width: ${seatPercentage}%; background: var(${statusColor});"></div>
+                                <div class="seat-progress-bar status-bg-${seatPercentage < 20 ? 'warning' : 'success'}" style="width: ${seatPercentage}%;"></div>
                             </div>
                         </div>
                     </div>
@@ -153,7 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="vehicle-action-area">
                         <div class="vehicle-price">
                             <div class="price-label">Per Ticket</div>
-                            <div class="price-value">₵${bus.base_fare}</div>
+                            <div class="price-value">₵${calculateFare(bus, formData.destination)}</div>
                         </div>
                         <button type="button" class="btn btn-primary btn-select" data-bus-id="${bus.id}">Select Bus</button>
                     </div>
@@ -182,10 +235,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderConfirmation() {
         const summary = document.getElementById('confirmation-summary');
-        const baseFare = parseFloat(selectedBus.base_fare) || 0;
+        const baseFare = calculateFare(selectedBus, formData.destination);
         const total = baseFare + (formData.has_luggage ? 10 : 0);
         summary.innerHTML = `
-            <div style="background:rgba(0,0,0,0.02); padding:1.5rem; border-radius:1rem; border:1px solid rgba(0,0,0,0.05)">
+            <div class="confirmation-details-box">
                 <div class="summary-row">
                     <span class="summary-label">Passenger</span>
                     <span class="summary-value">${formData.passenger_name}</span>
@@ -214,10 +267,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     <span class="summary-label">Luggage</span>
                     <span class="summary-value">${formData.has_luggage ? 'Yes (+GH₵10)' : 'No'}</span>
                 </div>
-                <hr style="border:0; border-top:1px dashed var(--border-main); margin:1.5rem 0">
-                <div class="summary-row" style="margin-bottom: 0; align-items: center;">
-                    <span style="font-size: 1.125rem; font-weight: 800;">Total Fare</span>
-                    <span style="font-size: 1.5rem; font-weight: 900; color:var(--accent)">GH₵${total.toFixed(2)}</span>
+                <div class="summary-divider"></div>
+                <div class="summary-row total-row">
+                    <span class="total-label">Total Fare</span>
+                    <span class="total-amount">GH₵${total.toFixed(2)}</span>
                 </div>
             </div>
         `;
@@ -226,7 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Process Booking
     document.getElementById('confirm-booking-btn').onclick = () => {
         const ticketId = 'BG-' + new Date().toISOString().split('T')[0].replace(/-/g, '') + '-' + Math.random().toString(36).substr(2, 5).toUpperCase();
-        const baseFare = parseFloat(selectedBus.base_fare) || 0;
+        const baseFare = calculateFare(selectedBus, formData.destination);
         const amountPaid = baseFare + (formData.has_luggage ? 10 : 0);
 
         const ticket = {
@@ -305,9 +358,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     <span class="ticket-label">Luggage</span>
                     <span class="ticket-value">${ticket.has_luggage ? 'Yes' : 'No'}</span>
                 </div>
-                <div style="margin-top:2rem; text-align:center">
-                    <div style="font-size:0.75rem; color:#64748b; margin-bottom:0.25rem">AMOUNT PAID</div>
-                    <div style="font-size:2rem; font-weight:900; color:var(--bg-dark)">GH₵${ticket.amount_paid}</div>
+                <div class="ticket-footer">
+                    <div class="amount-paid-label">AMOUNT PAID</div>
+                    <div class="amount-paid-value">GH₵${ticket.amount_paid}</div>
                 </div>
                 <p style="font-size:0.6rem; color:#94a3b8; margin-top:2rem; text-align:center">
                     Booked on ${ticket.booked_at}
@@ -356,19 +409,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
         history.forEach(item => {
             const row = document.createElement('div');
-            row.style.cssText = 'padding: 1.5rem; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;';
+            row.className = 'history-row animate-fade-in';
             row.innerHTML = `
-                <div style="flex: 1 1 200px;">
-                    <div style="font-weight: 700;">${item.pickup} → ${item.destination}</div>
-                    <div style="font-size: 0.8125rem; color: var(--text-muted);">Date: <strong>${item.travel_date || 'N/A'}</strong> • Set-off: ${item.departure_time}</div>
-                    <div style="font-size: 0.75rem; color: var(--text-tertiary);">${item.vehicle_name} • Booked: ${item.booked_at}</div>
+                <div class="history-main">
+                    <div class="history-route">${item.pickup} → ${item.destination}</div>
+                    <div class="history-meta">Date: <strong>${item.travel_date || 'N/A'}</strong> • Set-off: ${item.departure_time}</div>
+                    <div class="history-submeta">${item.vehicle_name} • ${item.ticket_id}</div>
                 </div>
-                <div style="text-align: left; flex-shrink: 0;">
-                    <div style="font-weight: 800; color: var(--accent);">GH₵${item.amount_paid}</div>
-                    <div style="font-size: 0.75rem; color: var(--text-muted);">${item.has_luggage ? 'With Luggage' : 'No Luggage'}</div>
+                <div class="history-price-area">
+                    <div class="history-price">GH₵${item.amount_paid}</div>
+                    <button class="btn-minimal reprint-btn" data-id="${item.ticket_id}" style="margin-top: 0.5rem;">Reprint Receipt</button>
                 </div>
             `;
             list.appendChild(row);
+        });
+
+        // Add event listeners for reprint buttons
+        document.querySelectorAll('.reprint-btn').forEach(btn => {
+            btn.onclick = (e) => {
+                const ticketId = e.target.getAttribute('data-id');
+                const ticket = history.find(b => b.ticket_id === ticketId);
+                if (ticket) {
+                    renderTicket(ticket);
+                    showStep(4);
+                }
+            };
         });
     }
 
