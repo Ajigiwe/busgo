@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BusGo | Simple Bus Booking</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+    <header>
+        <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
+            <div class="nav-logo" style="cursor: pointer;" onclick="location.reload()">BusGo</div>
+            <button class="btn-text" id="view-history-btn">My History</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- Intro Screen -->
+        <section id="intro-screen" class="container">
+            <div class="intro-content">
+                <div class="intro-text">
+                    <h1>Journey with Ease</h1>
+                    <p>Simple, reliable, and comfortable bus travel across Ghana. No accounts, no hassle. Just go.</p>
+                    <button id="start-booking-btn" class="btn btn-primary">Start Booking</button>
+                </div>
+                <div class="intro-image">
+                    <img src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80" alt="Bus travel" style="width: 100%; border-radius: 1.5rem; box-shadow: 0 16px 32px rgba(45, 55, 72, 0.08);">
+                </div>
+            </div>
+            
+            <div class="features-grid">
+                <div class="feature-item">
+                    <h3>Easy Booking</h3>
+                    <p>Find and book your bus in under 60 seconds without creating an account.</p>
+                </div>
+                <div class="feature-item">
+                    <h3>Live Seats</h3>
+                    <p>Real-time seat availability tracking for every single route.</p>
+                </div>
+                <div class="feature-item">
+                    <h3>Printable Tickets</h3>
+                    <p>Get a clean, professional ticket immediately after confirmation.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Booking Form Section -->
+        <section class="container hidden" id="booking-screen">
+            <div class="booking-card" id="step-1">
+                <h2 style="margin-bottom: 2rem; text-align: center;">Where are you heading?</h2>
+                    <form id="booking-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="passenger_name">Full Name</label>
+                                <input type="text" id="passenger_name" required placeholder="John Doe">
+                            </div>
+                            <div class="form-group">
+                                <label for="phone">Phone Number</label>
+                                <input type="tel" id="phone" required placeholder="050 000 0000">
+                            </div>
+                            <div class="form-group">
+                                <label for="pickup">From</label>
+                                <select id="pickup" required>
+                                    <option value="">Select Pickup</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="travel_date">Travel Date</label>
+                                <input type="date" id="travel_date" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="destination">To</label>
+                                <select id="destination" required disabled>
+                                    <option value="">Choose Pickup First</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="checkbox-container">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="has_luggage">
+                                <span>I have extra luggage (+GH₵10)</span>
+                            </label>
+                        </div>
+                        <div id="price-preview" class="hidden" style="margin-bottom: 1.5rem; padding: 1rem; background: #f0f7ff; border-radius: 0.5rem; border: 1px solid #d0e7ff; text-align: center;">
+                            <span style="font-size: 0.875rem; color: #666;">Estimated Fare</span>
+                            <div id="preview-amount" style="font-size: 1.5rem; font-weight: 800; color: var(--accent);">GH₵0</div>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">Find Available Buses</button>
+                    </form>
+                </div>
+                <button class="btn btn-text" onclick="showStep('intro-screen')" style="margin-top: 1rem; width: 100%;">Cancel</button>
+            </section>
+
+        <!-- Bus Selection Section -->
+        <section id="step-2" class="container hidden">
+            <h2 style="margin-bottom: 2rem;">Available Buses</h2>
+            <div id="bus-list">
+                <!-- Bus items injected here -->
+            </div>
+            <button class="btn" onclick="showStep(1)" style="margin-top: 1rem; background: #eee;">Go Back</button>
+        </section>
+
+        <!-- Confirmation Section -->
+        <section id="step-3" class="container hidden">
+            <div class="booking-card">
+                <h2 style="margin-bottom: 1.5rem;">Confirm Details</h2>
+                <div id="confirmation-summary" style="margin-bottom: 2rem;">
+                    <!-- Summary injected here -->
+                </div>
+                <button id="confirm-booking-btn" class="btn btn-primary">Confirm Booking</button>
+                <button class="btn" onclick="showStep(2)" style="margin-top: 1rem; width: 100%; background: #eee;">Back to Selection</button>
+            </div>
+        </section>
+
+        <!-- Ticket Section -->
+        <section id="step-4" class="container hidden">
+            <div class="ticket-wrap">
+                <div class="ticket-content" id="ticket-container">
+                    <!-- Ticket injected here -->
+                </div>
+                <div style="text-align: center; margin-top: 2rem;" class="no-print">
+                    <button class="btn btn-primary" onclick="window.print()">Print This Ticket</button>
+                    <button class="btn" onclick="location.reload()" style="margin-left: 1rem; background: #eee;">Book for Someone Else</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- History Section -->
+        <section id="history-screen" class="container hidden" style="margin-top: 5rem;">
+            <div class="booking-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h2>Trip History</h2>
+                    <div id="total-spending" style="text-align: right;">
+                        <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Total Spent</span>
+                        <div style="font-size: 1.5rem; font-weight: 800; color: var(--accent);">GH₵0</div>
+                    </div>
+                </div>
+                <div id="history-list">
+                    <!-- History items injected here -->
+                </div>
+                <button class="btn" onclick="showStep(1)" style="margin-top: 2rem; background: #eee;">Back to Home</button>
+            </div>
+        </section>
+
+        <!-- History Login (Phone Prompt) -->
+        <section id="history-prompt" class="container hidden" style="margin-top: 5rem;">
+            <div class="booking-card" style="max-width: 400px; margin: 0 auto; margin-top: 5rem;">
+                <h2 style="margin-bottom: 1.5rem; text-align: center;">View Your History</h2>
+                <p style="margin-bottom: 2rem; text-align: center; color: var(--text-muted);">Enter your phone number to see your past trips and spending.</p>
+                <div class="form-group">
+                    <label for="history-phone">Phone Number</label>
+                    <input type="tel" id="history-phone" placeholder="050 000 0000">
+                </div>
+                <button id="lookup-history-btn" class="btn btn-primary" style="margin-top: 1.5rem;">View History</button>
+                <button class="btn" onclick="showStep(1)" style="margin-top: 1rem; background: #eee;">Cancel</button>
+            </div>
+        </section>
+    </main>
+
+    <footer style="padding: 4rem 0; border-top: 1px solid var(--border); margin-top: 4rem;">
+        <div class="container" style="text-align: center; color: var(--text-muted); font-size: 0.875rem;">
+            &copy; 2026 BusGo. All rights reserved.
+        </div>
+    </footer>
+
+    <script src="data/vehicles.js"></script>
+    <script src="assets/js/app.js"></script>
+</body>
+</html>
